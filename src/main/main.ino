@@ -6,11 +6,9 @@
 
 LiquidCrystal_I2C lcd(0x27,16,2);  // set the LCD address to 0x27 for a 16 chars and 2 line display
 
-int pos = 0;
-
 const int red = 2;
 const int green = 3;
-const int bazzer = 4;
+const int buzzer = 4;
 
 const byte ROWS = 4;
 const byte COLS = 4;
@@ -42,7 +40,7 @@ void setup() {
 
   pinMode(red, OUTPUT);
   pinMode(green, OUTPUT);
-  pinMode(bazzer, OUTPUT);
+  pinMode(buzzer, OUTPUT);
 
   Serial.begin(9600);
   
@@ -83,7 +81,7 @@ void resetUI (){
   inputPin = "";
   digitalWrite(red, LOW);
   digitalWrite(green, LOW);
-  digitalWrite(bazzer, LOW);
+  digitalWrite(buzzer, LOW);
 
   lcd.clear();
   lcd.setCursor(0,0);
@@ -95,40 +93,42 @@ void resetUI (){
 
 void checkPassword(){
 
-  // IF IT IS CORRECT PASSWORED
+  // Correct PIN: open the gate and clear the failed-attempt counter
   if (inputPin == Password)
   {
+   failedPassword = 0;
+
    lcd.clear();
    lcd.setCursor(0,0);
    lcd.print("Access Granted!");
 
    digitalWrite(green,HIGH);
-   myservo.write(90);//OPEN GEAT
+   myservo.write(90);// Open gate
    
    delay(5000);
 
-   myservo.write(0);// CLOSSE GEAT 
+   myservo.write(0);// Close gate
 
-   resetUI();// REST SYSTEM
+   resetUI();// Reset system
 
   }
   else
   {
-   failedPassword++; //COUNT FAILED
+   failedPassword++; // Count failed attempts
 
    lcd.clear();
    lcd.setCursor(0,0);
    lcd.print("Wrong Password!");
    digitalWrite(red,HIGH);
 
-  // MAKE  A SOUNED 
+  // Sound the buzzer
 
-   digitalWrite(bazzer,HIGH);
+   digitalWrite(buzzer,HIGH);
    delay(500);
-   digitalWrite(bazzer,LOW);
+   digitalWrite(buzzer,LOW);
    delay(1000);
 
-   //IF HE FAILED 3 TIMES LOCK SYSTEM
+   // Lock the system after 3 failed attempts
 
    if(failedPassword >= 3)
    {
@@ -136,7 +136,7 @@ void checkPassword(){
    }
    else 
    {
-   resetUI();// REST SYSTEM
+   resetUI();// Reset system
    }
   }
 }
@@ -147,7 +147,7 @@ void lockoutSystem(){
   lcd.setCursor(0,0);
   lcd.print("SYSTEM LOCKED!");
   
-  // WAIT 15s
+  // Count down 15 seconds
   for(int i = 15; i >= 0; i--)
   {
     lcd.setCursor(0,1);
@@ -156,13 +156,13 @@ void lockoutSystem(){
     lcd.print("s ");
 
     digitalWrite(red, !digitalRead(red));
-    digitalWrite(bazzer, HIGH);
+    digitalWrite(buzzer, HIGH);
     delay(200);
-    digitalWrite(bazzer,LOW);
+    digitalWrite(buzzer,LOW);
     delay(800);
   }
 
-  failedPassword = 0;   // REST FAILED
-  resetUI();// REST SYSTEM
+  failedPassword = 0;   // Reset failed attempts
+  resetUI();// Reset system
 
 }

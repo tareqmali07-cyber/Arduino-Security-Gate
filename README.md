@@ -10,7 +10,7 @@ An embedded security gate system built with **Arduino Uno**. The system features
 
 ## 📌 Features
 
-* **PIN Authentication**: Secure 4-digit password entry with input masking (`****`).
+* **PIN Authentication**: 4-digit PIN entry with input masking (`****`).
 * **Automated Servo Gate**: Rotates 90° upon entering the correct PIN and automatically closes after 5 seconds.
 * **Security Lockout Mechanism**: After **3 consecutive failed attempts**, the system locks down for **15 seconds** with visual (LED) and audible (Buzzer) alarm indicators.
 * **Interactive Display**: Real-time status updates provided on a 16x2 I2C LCD screen.
@@ -18,6 +18,8 @@ An embedded security gate system built with **Arduino Uno**. The system features
   * `0-9`: Digit input
   * `#`: Submit PIN
   * `*`: Clear/Reset input
+
+> The PIN in the sketch (`1234`) is a demo value stored in the code. Change it before using the project.
 
 ---
 
@@ -40,20 +42,20 @@ An embedded security gate system built with **Arduino Uno**. The system features
 ## 🔌 Circuit Pinout Connections
 
 ### **1. Keypad 4x4**
-* **Rows (1 - 4)** $\rightarrow$ Arduino Pins **`6`, `7`, `8`, `9`**
-* **Columns (1 - 4)** $\rightarrow$ Arduino Pins **`10`, `11`, `12`, `13`**
+* **Rows (1 - 4)** → Arduino Pins **`6`, `7`, `8`, `9`**
+* **Columns (1 - 4)** → Arduino Pins **`10`, `11`, `12`, `13`**
 
 ### **2. I2C LCD 16x2**
-* **VCC** $\rightarrow$ **`5V`**
-* **GND** $\rightarrow$ **`GND`**
-* **SDA** $\rightarrow$ Analog Pin **`A4`**
-* **SCL** $\rightarrow$ Analog Pin **`A5`**
+* **VCC** → **`5V`**
+* **GND** → **`GND`**
+* **SDA** → Analog Pin **`A4`**
+* **SCL** → Analog Pin **`A5`**
 
 ### **3. Actuators & Indicators**
-* **Servo Motor (Signal)** $\rightarrow$ Digital Pin **`5`**
-* **Red LED** $\rightarrow$ Digital Pin **`2`** (via 220Ω resistor)
-* **Green LED** $\rightarrow$ Digital Pin **`3`** (via 220Ω resistor)
-* **Active Buzzer** $\rightarrow$ Digital Pin **`4`**
+* **Servo Motor (Signal)** → Digital Pin **`5`**
+* **Red LED** → Digital Pin **`2`** (via 220Ω resistor)
+* **Green LED** → Digital Pin **`3`** (via 220Ω resistor)
+* **Active Buzzer** → Digital Pin **`4`**
 
 ---
 
@@ -64,7 +66,7 @@ An embedded security gate system built with **Arduino Uno**. The system features
 | ![2D Circuit](schematics/circuit_diagram.jpg) | ![Real Setup](schematics/circuit_real.jpeg) |
 
 * 📄 Download Bill of Materials: [components.csv](schematics/components.csv)
-* 🌐 Live Simulation: [Tinkercad Link]([schematics/simulation_link.txt](https://www.tinkercad.com/things/9ikzgrcffHO-arduino-security-gate)) 
+* 🌐 Live Simulation: [Tinkercad](https://www.tinkercad.com/things/9ikzgrcffHO-arduino-security-gate) 
 
 ---
 
@@ -75,7 +77,8 @@ Arduino-Security-Gate/
 ├── .gitignore
 ├── README.md
 ├── src/
-│   └── main.ino
+│   └── main/
+│       └── main.ino
 └── schematics/
     ├── circuit_diagram.jpg
     ├── circuit_real.jpeg
@@ -94,158 +97,13 @@ Arduino-Security-Gate/
    * `LiquidCrystal_I2C` (by Frank de Brabander)
 3. **Upload Code**:
    * Connect your Arduino Uno board to your computer via USB.
-   * Open `src/main.ino` in Arduino IDE.
+   * Open `src/main/main.ino` in Arduino IDE.
    * Select **Arduino Uno** and your corresponding **COM Port** under **Tools**.
    * Click **Upload**.
-4. **Tinkercad Simulation**: You can test and inspect the live circuit online via our [Tinkercad Simulation Link](schematics/simulation_link.txt).
+4. **Tinkercad Simulation**: You can test and inspect the live circuit online in [Tinkercad](https://www.tinkercad.com/things/9ikzgrcffHO-arduino-security-gate).
 
 ---
 
-## 💻 Source Code (`src/main.ino`)
+## 💻 Source Code
 
-C++
-```cpp
-#include <Servo.h>
-#include <Wire.h> 
-#include <LiquidCrystal_I2C.h>
-#include <Keypad.h>
-
-// LCD Setup (16x2 Display at address 0x27)
-LiquidCrystal_I2C lcd(0x27, 16, 2); 
-
-// Pin Definitions
-const int redLed = 2;
-const int greenLed = 3;
-const int buzzer = 4;
-const int servoPin = 5;
-
-// Keypad Configuration
-const byte ROWS = 4;
-const byte COLS = 4;
-char keys[ROWS][COLS] = {
-  {'1','2','3','A'},
-  {'4','5','6','B'},
-  {'7','8','9','C'},
-  {'*','0','#','D'}
-};
-byte rowPins[ROWS] = {6, 7, 8, 9};
-byte colPins[COLS] = {10, 11, 12, 13};
-
-Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
-Servo myservo;
-
-// System Variables
-const String Password = "1234";
-String inputPin = "";
-byte failedPassword = 0;
-
-// Function Declarations
-void resetUI();
-void checkPassword();
-void lockoutSystem();
-
-void setup() {
-  myservo.attach(servoPin);
-  myservo.write(0); // Ensure gate starts closed
-
-  pinMode(redLed, OUTPUT);
-  pinMode(greenLed, OUTPUT);
-  pinMode(buzzer, OUTPUT);
-
-  Serial.begin(9600);
-  
-  Wire.begin();
-  lcd.begin(16, 2);
-  lcd.backlight();
-
-  resetUI();
-}
-
-void loop() {
-  char key = keypad.getKey();
-
-  if (key) {
-    if (key >= '0' && key <= '9') {
-      if (inputPin.length() < 4) {
-        inputPin += key;
-        lcd.print("*");
-      }
-    }
-    else if (key == '#') {
-      checkPassword();
-    }
-    else if (key == '*') {
-      resetUI();
-    } 
-  }
-}
-
-void resetUI() {
-  inputPin = "";
-  digitalWrite(redLed, LOW);
-  digitalWrite(greenLed, LOW);
-  digitalWrite(buzzer, LOW);
-
-  lcd.clear();
-  lcd.setCursor(0, 0);
-  lcd.print("Enter PIN :");
-  lcd.setCursor(0, 1);
-}
-
-void checkPassword() {
-  if (inputPin == Password) {
-    lcd.clear();
-    lcd.setCursor(0, 0);
-    lcd.print("Access Granted!");
-
-    digitalWrite(greenLed, HIGH);
-    myservo.write(90); // Open gate
-    
-    delay(5000);
-
-    myservo.write(0);  // Close gate
-    resetUI();
-  }
-  else {
-    failedPassword++;
-
-    lcd.clear();
-    lcd.setCursor(0, 0);
-    lcd.print("Wrong Password!");
-    digitalWrite(redLed, HIGH);
-
-    digitalWrite(buzzer, HIGH);
-    delay(500);
-    digitalWrite(buzzer, LOW);
-    delay(1000);
-
-    if (failedPassword >= 3) {
-      lockoutSystem();
-    }
-    else {
-      resetUI();
-    }
-  }
-}
-
-void lockoutSystem() {
-  lcd.clear();
-  lcd.setCursor(0, 0);
-  lcd.print("SYSTEM LOCKED!");
-  
-  for (int i = 15; i >= 0; i--) {
-    lcd.setCursor(0, 1);
-    lcd.print("Wait: ");
-    lcd.print(i);
-    lcd.print("s ");
-
-    digitalWrite(redLed, !digitalRead(redLed)); // Toggle Red LED
-    digitalWrite(buzzer, HIGH);
-    delay(200);
-    digitalWrite(buzzer, LOW);
-    delay(800);
-  }
-
-  failedPassword = 0;
-  resetUI();
-}
+The full sketch is in [`src/main/main.ino`](src/main/main.ino).
